@@ -141,7 +141,8 @@ public class Main {
                             valid = true;
                         } catch (IllegalArgumentException e) {
                             type = null;
-                            System.err.println("Please enter a valid attribute. Supported values are the following (Exact match):");
+                            System.err.println(
+                                    "Please enter a valid attribute. Supported values are the following (Exact match):");
                             System.out.println("PATH, " + Arrays.toString(attributes));
                             valid = false;
                         }
@@ -187,7 +188,8 @@ public class Main {
                                 valid = true;
                             } catch (IllegalArgumentException e) {
                                 type = null;
-                                System.err.println("Please enter a valid attribute. Supported values are the following (Exact match):");
+                                System.err.println(
+                                        "Please enter a valid attribute. Supported values are the following (Exact match):");
                                 System.out.println("PATH, " + Arrays.toString(attributes));
                                 valid = false;
                             }
@@ -224,7 +226,8 @@ public class Main {
     }
 
     private static List<Track> scanLibrary(List<Path> library, Map<String, List<String>> criteria) {
-        // Create list of Track objects only with useful tags from every music file in library
+        // Create list of Track objects only with useful tags from every music file in
+        // library
         Set<String> supportedFileFormats = new HashSet<>();
         for (SupportedFileFormat format : SupportedFileFormat.values()) {
             supportedFileFormats.add("." + format.getFilesuffix());
@@ -235,10 +238,8 @@ public class Main {
                 try (Stream<Path> paths = Files.walk(library.get(i))) {
                     Stream<Path> audioPaths = paths
                             .filter(Files::isRegularFile)
-                            .filter(path -> supportedFileFormats.stream()
-                                    .anyMatch(extension -> path.getFileName().toString()
-                                            .toLowerCase(Locale.ROOT)
-                                            .endsWith(extension)));
+                            .filter(path -> supportedFileFormats.stream().anyMatch(extension -> path.getFileName()
+                                    .toString().toLowerCase(Locale.ROOT).endsWith(extension)));
                     Stream<File> audioFiles = audioPaths.map(Path::toFile);
                     audioFiles.forEach(file -> {
                         try {
