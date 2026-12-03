@@ -226,8 +226,7 @@ public class Main {
     }
 
     private static List<Track> scanLibrary(List<Path> library, Map<String, List<String>> criteria) {
-        // Create list of Track objects only with useful tags from every music file in
-        // library
+        // Create list of Track objects only with useful tags from every music file in library
         Set<String> supportedFileFormats = new HashSet<>();
         for (SupportedFileFormat format : SupportedFileFormat.values()) {
             supportedFileFormats.add("." + format.getFilesuffix());
@@ -249,13 +248,16 @@ public class Main {
                             Track track;
                             if (tag != null) {
                                 for (String key : criteria.keySet()) {
+                                    if (key.equals("PATH")) {
+                                        continue;
+                                    }
                                     try {
                                         String value = tag.getFirst(FieldKey.valueOf(key));
                                         if (!value.isEmpty()) {
                                             tags.put(key, value);
                                         }
                                     } catch (KeyNotFoundException e) {
-                                        System.err.println(e);
+                                        System.err.println("Error with key " + key + " on file " + file + ": " + e.getMessage());
                                     }
                                 }
                             }
