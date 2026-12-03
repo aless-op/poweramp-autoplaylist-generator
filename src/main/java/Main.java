@@ -29,6 +29,8 @@ import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.KeyNotFoundException;
 
 public class Main {
+
+    private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with", "ends with");
     public static void main(String[] args) {
 
         Scanner input = new Scanner(System.in);
@@ -46,7 +48,7 @@ public class Main {
             return;
         }
 
-        Map<String, List<String>> criteria = setCriteria(input);
+        Map<String, Criterion> criteria = setCriteria(input);
         if (criteria == null) {
             input.close();
             return;
@@ -119,8 +121,8 @@ public class Main {
         return library;
     }
 
-    private static Map<String, List<String>> setCriteria(Scanner input) {
-        Map<String, List<String>> criteria = new HashMap<>();
+    private static Map<String, Criterion> setCriteria(Scanner input) {
+        Map<String, Criterion> criteria = new HashMap<>();
         boolean addAnother;
         FieldKey[] attributes = FieldKey.values();
         do {
@@ -150,8 +152,23 @@ public class Main {
                     }
                 } while (!valid);
 
+                String matchingMethod;
                 do {
-                    List<String> values = criteria.computeIfAbsent(type, k -> new ArrayList<>());
+                    System.out.println("Enter the matching method:");
+                    String method = input.nextLine().trim();
+                    if (VALID_MATCHING_METHODS.contains(method)) {
+                        matchingMethod = method;
+                        valid = true;
+                    } else {
+                        matchingMethod = null;
+                        System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                        System.out.println(VALID_MATCHING_METHODS);
+                        valid = false;
+                    }
+                } while (!valid);
+
+                List<String> values = new ArrayList<>();
+                do {
                     String newValue;
                     System.out.println("Enter the " + type + " to filter: ");
                     newValue = input.nextLine().trim();
@@ -167,17 +184,7 @@ public class Main {
                     }
                 } while (!valid);
 
-                List<String> validMethods = List.of("contains", "exact match", "begins with", "ends with");
-                do {
-                    System.out.println("Enter the matching method:");
-                    String method = input.nextLine().trim();
-                    if (method.isEmpty()) {
-                        System.err.println("Value cannot be empty.");
-                        valid = false;
-                    } else if (validMethods.contains(method)) {
-                        
-                    }
-                } while (!valid);
+                criteria.put(type, new Criterion(matchingMethod, values));
 
             } else {
                 System.out.println("Add another criterion (1) or proceed to filtering (2)?");
@@ -209,10 +216,31 @@ public class Main {
                         }
                     } while (!valid);
 
+                    String matchingMethod;
+                    if (criteria.keySet().contains(type)) {
+                        matchingMethod = criteria.get(type).matchingMethod();
+                        //TODO: Handle values input when selected type already exists
+                    } else {
+                        do {
+                            System.out.println("Enter the matching method:");
+                            String method = input.nextLine().trim();
+                            if (VALID_MATCHING_METHODS.contains(method)) {
+                                matchingMethod = method;
+                                valid = true;
+                            } else {
+                                matchingMethod = null;
+                                System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                                System.out.println(VALID_MATCHING_METHODS);
+                                valid = false;
+                            }
+                        } while (!valid);
+                    }
+
+
+                    List<String> values = new ArrayList<>();
                     do {
-                        List<String> values = criteria.computeIfAbsent(type, k -> new ArrayList<>());
                         String newValue;
-                        System.out.println("Enter the " + type + " to filter: ");
+                        System.out.println("Enter the " + type + " to filter (one at a time): ");
                         newValue = input.nextLine().trim();
                         if (newValue.isEmpty()) {
                             System.err.println("Value cannot be empty.");
@@ -225,6 +253,8 @@ public class Main {
                             valid = true;
                         }
                     } while (!valid);
+
+                    criteria.put(type, new Criterion(matchingMethod, values));
                 } else if (selection == 2) {
                     addAnother = false;
                 } else {
@@ -237,7 +267,7 @@ public class Main {
         return criteria;
     }
 
-    private static List<Track> scanLibrary(List<Path> library, Map<String, List<String>> criteria) {
+    private static List<Track> scanLibrary(List<Path> library, Map<String, Criterion> criteria) {
         // Create list of Track objects only with useful tags from every music file in library
         Set<String> supportedFileFormats = new HashSet<>();
         for (SupportedFileFormat format : SupportedFileFormat.values()) {
@@ -298,13 +328,14 @@ public class Main {
         return tracks;
     }
 
-    private static List<Track> filterTracks(List<Track> tracks, Map<String, List<String>> criteria) {
+    private static List<Track> filterTracks(List<Track> tracks, Map<String, Criterion> criteria) {
         List<Track> filteredTracks = new ArrayList<>(tracks);
-        for (Map.Entry<String, List<String>> criterion : criteria.entrySet()) {
+        for (Map.Entry<String, Criterion> criterion : criteria.entrySet()) {
             String type = criterion.getKey();
-            List<String> value = criterion.getValue();
+            String matchingMethod = criterion.getValue().matchingMethod();
+            List<String> value = criterion.getValue().values();
 
-            System.out.println(type + " - " + value);
+            System.out.println(type + " - " + value + "(" + matchingMethod + ")");
 
             filteredTracks.removeIf(track -> {
                 if (!type.equals("PATH")) {
