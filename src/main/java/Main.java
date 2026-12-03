@@ -296,14 +296,14 @@ public class Main {
 
             filteredTracks.removeIf(track -> {
                 if (!type.equals("PATH")) {
-                    if (track.getTags().get(type) != null) {
-                        return !value.stream().anyMatch(tag -> track.getTags().get(type)
+                    if (track.tags().get(type) != null) {
+                        return !value.stream().anyMatch(tag -> track.tags().get(type)
                                 .toLowerCase(Locale.ROOT).contains(tag.toLowerCase(Locale.ROOT)));
                     } else {
                         return true;
                     }
                 } else {
-                    return !value.stream().anyMatch(path -> track.getPath().toString().toLowerCase(Locale.ROOT)
+                    return !value.stream().anyMatch(path -> track.path().toString().toLowerCase(Locale.ROOT)
                             .contains(path.toLowerCase(Locale.ROOT)));
                 }
             });
@@ -316,7 +316,7 @@ public class Main {
         // destination with the set filename
         try (BufferedWriter fileWriter = Files.newBufferedWriter(destinationPath, StandardCharsets.UTF_8)) {
             for (Track track : filteredTracks) {
-                fileWriter.write(track.getPath().toString() + "\r\n");
+                fileWriter.write(track.path().toString() + "\r\n");
             }
             System.out.println("Playlist created with " + filteredTracks.size() + " tracks");
         } catch (IOException e) {
