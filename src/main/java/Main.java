@@ -128,24 +128,32 @@ public class Main {
                 addAnother = true;
 
                 boolean valid;
-                FieldKey type;
+                String type;
                 do {
-                    System.out.println("Enter a Jaudiotagger-compatible attribute:");
-                    try {
-                        type = FieldKey.valueOf(input.nextLine().trim());
+                    System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
+                    String tempType = input.nextLine().trim();
+                    if (tempType.equals("PATH")) {
+                        type = tempType;
                         valid = true;
-                    } catch (IllegalArgumentException e) {
-                        type = null;
-                        System.err.println("Please enter a valid attribute. Supported values are the following (Exact match):");
-                        System.out.println(Arrays.toString(attributes));
-                        valid = false;
+                    } else {
+                        try {
+                            type = FieldKey.valueOf(tempType).name();
+                            valid = true;
+                        } catch (IllegalArgumentException e) {
+                            type = null;
+                            System.err.println(
+                                    "Please enter a valid attribute. Supported values are the following (Exact match):");
+                            System.out.println("PATH, " + Arrays.toString(attributes));
+                            valid = false;
+                        }
+
                     }
                 } while (!valid);
 
                 do {
-                    List<String> values = criteria.computeIfAbsent(type.name(), k -> new ArrayList<>());
+                    List<String> values = criteria.computeIfAbsent(type, k -> new ArrayList<>());
                     String newValue;
-                    System.out.println("Enter the " + type.name() + " to filter: ");
+                    System.out.println("Enter the " + type + " to filter: ");
                     newValue = input.nextLine().trim();
                     if (newValue.isEmpty()) {
                         System.err.println("Value cannot be empty.");
@@ -179,24 +187,32 @@ public class Main {
                     addAnother = true;
 
                     boolean valid;
-                    FieldKey type;
+                    String type;
                     do {
-                        System.out.println("Enter a Jaudiotagger-compatible attribute:");
-                        try {
-                            type = FieldKey.valueOf(input.nextLine().trim());
+                        System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
+                        String tempType = input.nextLine().trim();
+                        if (tempType.equals("PATH")) {
+                            type = tempType;
                             valid = true;
-                        } catch (IllegalArgumentException e) {
-                            type = null;
-                            System.err.println("Please enter a valid attribute. Supported values are the following:");
-                            System.out.println(Arrays.toString(attributes));
-                            valid = false;
+                        } else {
+                            try {
+                                type = FieldKey.valueOf(tempType).name();
+                                valid = true;
+                            } catch (IllegalArgumentException e) {
+                                type = null;
+                                System.err.println(
+                                        "Please enter a valid attribute. Supported values are the following (Exact match):");
+                                System.out.println("PATH, " + Arrays.toString(attributes));
+                                valid = false;
+                            }
+
                         }
                     } while (!valid);
 
                     do {
-                        List<String> values = criteria.computeIfAbsent(type.name(), k -> new ArrayList<>());
+                        List<String> values = criteria.computeIfAbsent(type, k -> new ArrayList<>());
                         String newValue;
-                        System.out.println("Enter the " + type.name() + " to filter: ");
+                        System.out.println("Enter the " + type + " to filter: ");
                         newValue = input.nextLine().trim();
                         if (newValue.isEmpty()) {
                             System.err.println("Value cannot be empty.");
@@ -233,10 +249,8 @@ public class Main {
                 try (Stream<Path> paths = Files.walk(library.get(i))) {
                     Stream<Path> audioPaths = paths
                             .filter(Files::isRegularFile)
-                            .filter(path -> supportedFileFormats.stream()
-                                    .anyMatch(extension -> path.getFileName().toString()
-                                            .toLowerCase(Locale.ROOT)
-                                            .endsWith(extension)));
+                            .filter(path -> supportedFileFormats.stream().anyMatch(extension -> path.getFileName()
+                                    .toString().toLowerCase(Locale.ROOT).endsWith(extension)));
                     Stream<File> audioFiles = audioPaths.map(Path::toFile);
                     audioFiles.forEach(file -> {
                         try {
@@ -246,13 +260,16 @@ public class Main {
                             Track track;
                             if (tag != null) {
                                 for (String key : criteria.keySet()) {
+                                    if (key.equals("PATH")) {
+                                        continue;
+                                    }
                                     try {
                                         String value = tag.getFirst(FieldKey.valueOf(key));
                                         if (!value.isEmpty()) {
                                             tags.put(key, value);
                                         }
                                     } catch (KeyNotFoundException e) {
-                                        System.err.println(e);
+                                        System.err.println("Error with key " + key + " on file " + file + ": " + e.getMessage());
                                     }
                                 }
                             }
@@ -290,7 +307,7 @@ public class Main {
             System.out.println(type + " - " + value);
 
             filteredTracks.removeIf(track -> {
-                if (!type.equals("path")) {
+                if (!type.equals("PATH")) {
                     if (track.getTags().get(type) != null) {
                         return !value.stream().anyMatch(tag -> track.getTags().get(type)
                                 .toLowerCase(Locale.ROOT).contains(tag.toLowerCase(Locale.ROOT)));
