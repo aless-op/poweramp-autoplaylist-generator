@@ -153,20 +153,24 @@ public class Main {
                 } while (!valid);
 
                 String matchingMethod;
-                do {
-                    System.out.println("Enter the matching method:");
-                    String method = input.nextLine().trim();
-                    if (VALID_MATCHING_METHODS.contains(method)) {
-                        matchingMethod = method;
-                        valid = true;
-                    } else {
-                        matchingMethod = null;
-                        System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
-                        System.out.println(VALID_MATCHING_METHODS);
-                        valid = false;
-                    }
-                } while (!valid);
-
+                if (type.equals("PATH")) {
+                    matchingMethod = "begins with";
+                } else {
+                    do {
+                        System.out.println("Enter the matching method:");
+                        String method = input.nextLine().trim();
+                        if (VALID_MATCHING_METHODS.contains(method)) {
+                            matchingMethod = method;
+                            valid = true;
+                        } else {
+                            matchingMethod = null;
+                            System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                            System.out.println(VALID_MATCHING_METHODS);
+                            valid = false;
+                        }
+                    } while (!valid);
+                }
+                
                 List<String> values = new ArrayList<>();
                 do {
                     String newValue;
@@ -217,27 +221,32 @@ public class Main {
                     } while (!valid);
 
                     String matchingMethod;
+                    List<String> values;
                     if (criteria.keySet().contains(type)) {
                         matchingMethod = criteria.get(type).matchingMethod();
-                        //TODO: Handle values input when selected type already exists
+                        System.out.println("Type already saved, using previous matching method (" + matchingMethod + ")");
+                        values = criteria.get(type).values();
                     } else {
-                        do {
-                            System.out.println("Enter the matching method:");
-                            String method = input.nextLine().trim();
-                            if (VALID_MATCHING_METHODS.contains(method)) {
-                                matchingMethod = method;
-                                valid = true;
-                            } else {
-                                matchingMethod = null;
-                                System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
-                                System.out.println(VALID_MATCHING_METHODS);
-                                valid = false;
-                            }
-                        } while (!valid);
+                        if (type.equals("PATH")) {
+                            matchingMethod = "begins with";
+                        } else {
+                            do {
+                                System.out.println("Enter the matching method:");
+                                String method = input.nextLine().trim();
+                                if (VALID_MATCHING_METHODS.contains(method)) {
+                                    matchingMethod = method;
+                                    valid = true;
+                                } else {
+                                    matchingMethod = null;
+                                    System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                                    System.out.println(VALID_MATCHING_METHODS);
+                                    valid = false;
+                                }
+                            } while (!valid);
+                        }
+                        values = new ArrayList<>();
                     }
 
-
-                    List<String> values = new ArrayList<>();
                     do {
                         String newValue;
                         System.out.println("Enter the " + type + " to filter (one at a time): ");
