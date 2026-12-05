@@ -339,28 +339,38 @@ public class Main {
 
     private static List<Track> filterTracks(List<Track> tracks, Map<String, Criterion> criteria) {
         List<Track> filteredTracks = new ArrayList<>(tracks);
-        for (Map.Entry<String, Criterion> criterion : criteria.entrySet()) {
-            String type = criterion.getKey();
-            String matchingMethod = criterion.getValue().matchingMethod();
-            List<String> value = criterion.getValue().values();
+        for (Map.Entry<String, Criterion> entry : criteria.entrySet()) {
+            String type = entry.getKey();
+            String matchingMethod = entry.getValue().matchingMethod();
+            List<String> values = entry.getValue().values();
 
-            System.out.println(type + " - " + value + "(" + matchingMethod + ")");
+            System.out.println(type + " - " + values + " (" + matchingMethod + ")");
 
             filteredTracks.removeIf(track -> {
                 if (!type.equals("PATH")) {
                     if (track.tags().get(type) != null) {
-                        return !value.stream().anyMatch(tag -> track.tags().get(type)
-                                .toLowerCase(Locale.ROOT).contains(tag.toLowerCase(Locale.ROOT)));
+                        return !values.stream().anyMatch(filter -> matchesWithMethod(track.tags().get(type), filter, matchingMethod));
                     } else {
                         return true;
                     }
                 } else {
-                    return !value.stream().anyMatch(path -> track.path().toString().toLowerCase(Locale.ROOT)
-                            .contains(path.toLowerCase(Locale.ROOT)));
+                    return !values.stream().anyMatch(filter -> matchesWithMethod(track.path().toString(), filter, matchingMethod));
                 }
             });
         }
         return filteredTracks;
+    }
+
+    private static boolean matchesWithMethod(String v, String f, String m) {
+        String value = v.toLowerCase(Locale.ROOT);
+        String filter = f.toLowerCase(Locale.ROOT);
+        return switch (m) {
+            case "contains" -> value.contains(filter);
+            case "exact match" -> value.equals(filter);
+            case "begins with" -> value.startsWith(filter);
+            case "ends with" -> value.endsWith(filter); 
+            default -> throw new IllegalArgumentException(m + " isn't a valid matching method");
+        };
     }
 
     private static void writePlaylist(Path destinationPath, List<Track> filteredTracks) {
