@@ -31,6 +31,8 @@ import org.jaudiotagger.tag.KeyNotFoundException;
 public class Main {
 
     private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with", "ends with");
+
+    private static final Set<FieldKey> SORTING_FIELDS = Set.of(FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM, FieldKey.ALBUM_ARTIST, FieldKey.YEAR, FieldKey.TRACK, FieldKey.DISC_NO);
     public static void main(String[] args) {
 
         Scanner input = new Scanner(System.in);
@@ -283,6 +285,10 @@ public class Main {
 
     private static List<Track> scanLibrary(List<Path> library, Map<String, Criterion> criteria) {
         // Create list of Track objects only with useful tags from every music file in library
+        Set<String> tagsSet = new HashSet<>(criteria.keySet());
+        SORTING_FIELDS.forEach(fieldKey -> {
+            tagsSet.add(fieldKey.name());
+        });
         Set<String> supportedFileFormats = new HashSet<>();
         for (SupportedFileFormat format : SupportedFileFormat.values()) {
             supportedFileFormats.add("." + format.getFilesuffix());
@@ -303,7 +309,7 @@ public class Main {
                             Map<String, String> tags = new HashMap<>();
                             Track track;
                             if (tag != null) {
-                                for (String key : criteria.keySet()) {
+                                for (String key : tagsSet) {
                                     if (key.equals("PATH")) {
                                         continue;
                                     }
