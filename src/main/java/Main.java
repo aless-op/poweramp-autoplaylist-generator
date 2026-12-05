@@ -30,9 +30,15 @@ import org.jaudiotagger.tag.KeyNotFoundException;
 
 public class Main {
 
-    private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with", "ends with");
+    private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with",
+            "ends with");
 
-    private static final Set<FieldKey> SORTING_FIELDS = Set.of(FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM, FieldKey.ALBUM_ARTIST, FieldKey.YEAR, FieldKey.TRACK, FieldKey.DISC_NO);
+    private static final Set<FieldKey> SORTING_FIELDS = Set.of(FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM,
+            FieldKey.ALBUM_ARTIST, FieldKey.YEAR, FieldKey.TRACK, FieldKey.DISC_NO);
+    private static final List<String> SORTING_PRESETS = List.of("track #", "filename", "year", "duration", "artist",
+            "album/track #", "artist/album/track #", "date added/modified", "shuffle (random sort)", "title", "path",
+            "album", "artist/album");
+
     public static void main(String[] args) {
 
         Scanner input = new Scanner(System.in);
@@ -166,13 +172,14 @@ public class Main {
                             valid = true;
                         } else {
                             matchingMethod = null;
-                            System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                            System.err.println(
+                                    "Please enter a valid matching method. Supported values are the following (Exact match):");
                             System.out.println(VALID_MATCHING_METHODS);
                             valid = false;
                         }
                     } while (!valid);
                 }
-                
+
                 List<String> values = new ArrayList<>();
                 do {
                     String newValue;
@@ -226,7 +233,8 @@ public class Main {
                     List<String> values;
                     if (criteria.keySet().contains(type)) {
                         matchingMethod = criteria.get(type).matchingMethod();
-                        System.out.println("Type already saved, using previous matching method (" + matchingMethod + ")");
+                        System.out
+                                .println("Type already saved, using previous matching method (" + matchingMethod + ")");
                         values = criteria.get(type).values();
                     } else {
                         if (type.equals("PATH")) {
@@ -240,7 +248,8 @@ public class Main {
                                     valid = true;
                                 } else {
                                     matchingMethod = null;
-                                    System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                                    System.err.println(
+                                            "Please enter a valid matching method. Supported values are the following (Exact match):");
                                     System.out.println(VALID_MATCHING_METHODS);
                                     valid = false;
                                 }
@@ -284,7 +293,8 @@ public class Main {
     }
 
     private static List<Track> scanLibrary(List<Path> library, Map<String, Criterion> criteria) {
-        // Create list of Track objects only with useful tags from every music file in library
+        // Create list of Track objects only with useful tags from every music file in
+        // library
         Set<String> tagsSet = new HashSet<>(criteria.keySet());
         SORTING_FIELDS.forEach(fieldKey -> {
             tagsSet.add(fieldKey.name());
@@ -319,7 +329,8 @@ public class Main {
                                             tags.put(key, value);
                                         }
                                     } catch (KeyNotFoundException e) {
-                                        System.err.println("Error with key " + key + " on file " + file + ": " + e.getMessage());
+                                        System.err.println(
+                                                "Error with key " + key + " on file " + file + ": " + e.getMessage());
                                     }
                                 }
                             }
@@ -360,12 +371,14 @@ public class Main {
             filteredTracks.removeIf(track -> {
                 if (!type.equals("PATH")) {
                     if (track.tags().get(type) != null) {
-                        return !values.stream().anyMatch(filter -> matchesWithMethod(track.tags().get(type), filter, matchingMethod));
+                        return !values.stream()
+                                .anyMatch(filter -> matchesWithMethod(track.tags().get(type), filter, matchingMethod));
                     } else {
                         return true;
                     }
                 } else {
-                    return !values.stream().anyMatch(filter -> matchesWithMethod(track.path().toString(), filter, matchingMethod));
+                    return !values.stream()
+                            .anyMatch(filter -> matchesWithMethod(track.path().toString(), filter, matchingMethod));
                 }
             });
         }
@@ -379,7 +392,7 @@ public class Main {
             case "contains" -> value.contains(filter);
             case "exact match" -> value.equals(filter);
             case "begins with" -> value.startsWith(filter);
-            case "ends with" -> value.endsWith(filter); 
+            case "ends with" -> value.endsWith(filter);
             default -> throw new IllegalArgumentException(m + " isn't a valid matching method");
         };
     }
