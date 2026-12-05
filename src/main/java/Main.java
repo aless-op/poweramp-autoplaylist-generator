@@ -174,7 +174,7 @@ public class Main {
                 List<String> values = new ArrayList<>();
                 do {
                     String newValue;
-                    System.out.println("Enter the " + type + " to filter: ");
+                    System.out.println("Enter the " + type + " to filter (one at a time): ");
                     newValue = input.nextLine().trim();
                     if (newValue.isEmpty()) {
                         System.err.println("Value cannot be empty.");
@@ -250,10 +250,15 @@ public class Main {
                     do {
                         String newValue;
                         System.out.println("Enter the " + type + " to filter (one at a time): ");
+                        if (!values.isEmpty()) {
+                            System.out.println("Press Enter to finish");
+                        }
                         newValue = input.nextLine().trim();
-                        if (newValue.isEmpty()) {
+                        if (newValue.isEmpty() && values.isEmpty()) {
                             System.err.println("Value cannot be empty.");
                             valid = false;
+                        } else if (newValue.isEmpty()) {
+                            valid = true;
                         } else if (values.contains(newValue)) {
                             System.err.println("Value is already saved");
                             valid = false;
