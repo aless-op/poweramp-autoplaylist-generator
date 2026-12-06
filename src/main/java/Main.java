@@ -35,9 +35,9 @@ public class Main {
 
     private static final Set<FieldKey> SORTING_FIELDS = Set.of(FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM,
             FieldKey.ALBUM_ARTIST, FieldKey.YEAR, FieldKey.TRACK, FieldKey.DISC_NO);
-    private static final List<String> SORTING_PRESETS = List.of("track #", "filename", "year", "duration", "artist",
-            "album/track #", "artist/album/track #", "date added/modified", "shuffle (random sort)", "title", "path",
-            "album", "artist/album");
+    private static final List<String> SORTING_PRESETS = List.of("Unsorted", "Track #", "Filename", "Year", "Duration", "Artist",
+            "Album/Track #", "Artist/Album/Track #", "Date modified", "Shuffle (random sort)", "Title", "Path",
+            "Album", "Artist/Album");
 
     public static void main(String[] args) {
 
@@ -62,13 +62,17 @@ public class Main {
             return;
         }
 
+        String sortingPreset = setSortPreset(input);
+
         input.close();
 
         List<Track> tracks = scanLibrary(library, criteria);
 
         List<Track> filteredTracks = filterTracks(tracks, criteria);
 
-        writePlaylist(destinationPath, filteredTracks);
+        List<Track> sortedTracks = sortTracks(filteredTracks, sortingPreset);
+
+        writePlaylist(destinationPath, sortedTracks);
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
@@ -292,6 +296,31 @@ public class Main {
         return criteria;
     }
 
+    private static String setSortPreset(Scanner input) {
+        String preset = null;
+        boolean valid;
+        do {
+            System.out.println("Select one of the following sorting presets:");
+            for (int i = 0; i < SORTING_PRESETS.size(); i++) {
+                System.out.println("    " + i + " - " + SORTING_PRESETS.get(i));
+            }
+            try {
+                int selection = Integer.parseInt(input.nextLine().trim());
+                if (selection >= 0 && selection < SORTING_PRESETS.size()) {
+                    preset = SORTING_PRESETS.get(selection);
+                    valid = true;
+                } else {
+                    System.err.println("Invalid selection");
+                    valid = false;
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid selection (" + e.getMessage() + ")");
+                valid = false;
+            }
+        } while (!valid);
+        return preset;
+    }
+
     private static List<Track> scanLibrary(List<Path> library, Map<String, Criterion> criteria) {
         // Create list of Track objects only with useful tags from every music file in
         // library
@@ -395,6 +424,10 @@ public class Main {
             case "ends with" -> value.endsWith(filter);
             default -> throw new IllegalArgumentException(m + " isn't a valid matching method");
         };
+    }
+
+    private static List<Track> sortTracks(List<Track> tracks, String sortPreset) {
+        return tracks;
     }
 
     private static void writePlaylist(Path destinationPath, List<Track> filteredTracks) {
