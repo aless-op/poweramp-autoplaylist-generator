@@ -1,6 +1,7 @@
 import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
@@ -430,7 +431,19 @@ public class Main {
     private static void sortTracks(List<Track> tracks, String sortPreset) {
         switch (sortPreset) {
             case "Unsorted" -> {}
+            //case "Track #" ->
+            case "Filename" -> tracks.sort(Comparator.comparing(track -> track.path().getFileName().toString(), String.CASE_INSENSITIVE_ORDER));
+            /*case "Year" -> 
+            case "Duration" -> */
+            case "Artist" -> tracks.sort(Comparator.comparing(track -> track.tags().getOrDefault(FieldKey.ARTIST.name(), "Unknown Artist"), String.CASE_INSENSITIVE_ORDER));
+            /*case "Album/Track #" -> 
+            case "Artist/Album/Track #" -> 
+            case "Date modified" -> */
+            case "Shuffle (random sort)" -> Collections.shuffle(tracks);
+            //case "Title" -> 
             case "Path" -> tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
+            /*case "Album" -> 
+            case "Artist/Album" -> */
             default -> throw new IllegalArgumentException("Unknown preset " + sortPreset);
         }
     }
