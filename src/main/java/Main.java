@@ -1,6 +1,7 @@
 import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
@@ -427,7 +428,11 @@ public class Main {
     }
 
     private static void sortTracks(List<Track> tracks, String sortPreset) {
-
+        switch (sortPreset) {
+            case "Unsorted" -> {}
+            case "Path" -> tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
+            default -> throw new IllegalArgumentException("Unknown preset " + sortPreset);
+        }
     }
 
     private static void writePlaylist(Path destinationPath, List<Track> filteredTracks) {
