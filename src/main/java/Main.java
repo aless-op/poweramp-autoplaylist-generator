@@ -1,6 +1,8 @@
 import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
@@ -30,7 +32,15 @@ import org.jaudiotagger.tag.KeyNotFoundException;
 
 public class Main {
 
-    private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with", "ends with");
+    private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with",
+            "ends with");
+
+    private static final Set<FieldKey> SORTING_FIELDS = Set.of(FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM,
+            FieldKey.ALBUM_ARTIST, FieldKey.YEAR, FieldKey.TRACK, FieldKey.DISC_NO);
+    private static final List<String> SORTING_PRESETS = List.of("Unsorted", "Track #", "Filename", "Year", "Duration", "Artist",
+            "Album/Track #", "Artist/Album/Track #", "Date modified", "Shuffle (random sort)", "Title", "Path",
+            "Album", "Artist/Album");
+
     public static void main(String[] args) {
 
         Scanner input = new Scanner(System.in);
@@ -54,11 +64,15 @@ public class Main {
             return;
         }
 
+        String sortingPreset = setSortPreset(input);
+
         input.close();
 
         List<Track> tracks = scanLibrary(library, criteria);
 
         List<Track> filteredTracks = filterTracks(tracks, criteria);
+
+        sortTracks(filteredTracks, sortingPreset);
 
         writePlaylist(destinationPath, filteredTracks);
     }
@@ -164,13 +178,14 @@ public class Main {
                             valid = true;
                         } else {
                             matchingMethod = null;
-                            System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                            System.err.println(
+                                    "Please enter a valid matching method. Supported values are the following (Exact match):");
                             System.out.println(VALID_MATCHING_METHODS);
                             valid = false;
                         }
                     } while (!valid);
                 }
-                
+
                 List<String> values = new ArrayList<>();
                 do {
                     String newValue;
@@ -224,7 +239,8 @@ public class Main {
                     List<String> values;
                     if (criteria.keySet().contains(type)) {
                         matchingMethod = criteria.get(type).matchingMethod();
-                        System.out.println("Type already saved, using previous matching method (" + matchingMethod + ")");
+                        System.out
+                                .println("Type already saved, using previous matching method (" + matchingMethod + ")");
                         values = criteria.get(type).values();
                     } else {
                         if (type.equals("PATH")) {
@@ -238,7 +254,8 @@ public class Main {
                                     valid = true;
                                 } else {
                                     matchingMethod = null;
-                                    System.err.println("Please enter a valid matching method. Supported values are the following (Exact match):");
+                                    System.err.println(
+                                            "Please enter a valid matching method. Supported values are the following (Exact match):");
                                     System.out.println(VALID_MATCHING_METHODS);
                                     valid = false;
                                 }
@@ -281,8 +298,38 @@ public class Main {
         return criteria;
     }
 
+    private static String setSortPreset(Scanner input) {
+        String preset = null;
+        boolean valid;
+        do {
+            System.out.println("Select one of the following sorting presets:");
+            for (int i = 0; i < SORTING_PRESETS.size(); i++) {
+                System.out.println("    " + i + " - " + SORTING_PRESETS.get(i));
+            }
+            try {
+                int selection = Integer.parseInt(input.nextLine().trim());
+                if (selection >= 0 && selection < SORTING_PRESETS.size()) {
+                    preset = SORTING_PRESETS.get(selection);
+                    valid = true;
+                } else {
+                    System.err.println("Invalid selection");
+                    valid = false;
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid selection (" + e.getMessage() + ")");
+                valid = false;
+            }
+        } while (!valid);
+        return preset;
+    }
+
     private static List<Track> scanLibrary(List<Path> library, Map<String, Criterion> criteria) {
-        // Create list of Track objects only with useful tags from every music file in library
+        // Create list of Track objects only with useful tags from every music file in
+        // library
+        Set<String> tagsSet = new HashSet<>(criteria.keySet());
+        SORTING_FIELDS.forEach(fieldKey -> {
+            tagsSet.add(fieldKey.name());
+        });
         Set<String> supportedFileFormats = new HashSet<>();
         for (SupportedFileFormat format : SupportedFileFormat.values()) {
             supportedFileFormats.add("." + format.getFilesuffix());
@@ -303,7 +350,7 @@ public class Main {
                             Map<String, String> tags = new HashMap<>();
                             Track track;
                             if (tag != null) {
-                                for (String key : criteria.keySet()) {
+                                for (String key : tagsSet) {
                                     if (key.equals("PATH")) {
                                         continue;
                                     }
@@ -313,11 +360,12 @@ public class Main {
                                             tags.put(key, value);
                                         }
                                     } catch (KeyNotFoundException e) {
-                                        System.err.println("Error with key " + key + " on file " + file + ": " + e.getMessage());
+                                        System.err.println(
+                                                "Error with key " + key + " on file " + file + ": " + e.getMessage());
                                     }
                                 }
                             }
-                            track = new Track(file.toPath(), tags);
+                            track = new Track(file.toPath(), tags, f.getAudioHeader().getTrackLength(), Files.getLastModifiedTime(file.toPath()).toMillis());
                             tracks.add(track);
                         } catch (CannotReadException e) {
                             System.err.println(file + " couldn't be read");
@@ -354,12 +402,14 @@ public class Main {
             filteredTracks.removeIf(track -> {
                 if (!type.equals("PATH")) {
                     if (track.tags().get(type) != null) {
-                        return !values.stream().anyMatch(filter -> matchesWithMethod(track.tags().get(type), filter, matchingMethod));
+                        return !values.stream()
+                                .anyMatch(filter -> matchesWithMethod(track.tags().get(type), filter, matchingMethod));
                     } else {
                         return true;
                     }
                 } else {
-                    return !values.stream().anyMatch(filter -> matchesWithMethod(track.path().toString(), filter, matchingMethod));
+                    return !values.stream()
+                            .anyMatch(filter -> matchesWithMethod(track.path().toString(), filter, matchingMethod));
                 }
             });
         }
@@ -373,9 +423,51 @@ public class Main {
             case "contains" -> value.contains(filter);
             case "exact match" -> value.equals(filter);
             case "begins with" -> value.startsWith(filter);
-            case "ends with" -> value.endsWith(filter); 
+            case "ends with" -> value.endsWith(filter);
             default -> throw new IllegalArgumentException(m + " isn't a valid matching method");
         };
+    }
+
+    private static void sortTracks(List<Track> tracks, String sortPreset) {
+        switch (sortPreset) {
+            case "Unsorted" -> {}
+            case "Track #" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Filename" -> tracks.sort(Comparator.comparing(track -> track.path().getFileName().toString(), String.CASE_INSENSITIVE_ORDER));
+            case "Year" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.YEAR), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Duration" -> tracks.sort(Comparator.comparingInt((Track track) -> track.duration()).reversed());
+            case "Artist" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER));
+            case "Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Artist/Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Date modified" -> tracks.sort(Comparator.comparingLong(track -> track.dateModified()));
+            case "Shuffle (random sort)" -> Collections.shuffle(tracks);
+            case "Title" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.TITLE, track.path().getFileName().toString()), String.CASE_INSENSITIVE_ORDER));
+            case "Path" -> tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
+            case "Album" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER));
+            case "Artist/Album" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER));
+            default -> throw new IllegalArgumentException("Unknown preset " + sortPreset);
+        }
+    }
+
+    private static String sortTextHelper(Track track, FieldKey key, String fallback) {
+        return track.tags().getOrDefault(key.name(), fallback);
+    }
+
+    private static Integer sortNumberHelper(Track track, FieldKey key) {
+        String number = track.tags().get(key.name());
+        if (number == null) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(number.split("/")[0].split("-")[0].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static void writePlaylist(Path destinationPath, List<Track> filteredTracks) {
