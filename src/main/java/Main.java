@@ -32,6 +32,8 @@ import org.jaudiotagger.tag.KeyNotFoundException;
 
 public class Main {
 
+    private static final List<String> INVALID_CHARACTERS = List.of("\\", "/", ":", "*", "?", "\"", "<", ">", "|");
+
     private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with",
             "ends with");
 
@@ -81,18 +83,29 @@ public class Main {
     private static Path setDestination(Scanner input, JFileChooser chooser) {
         // Set filename
         String filename;
-        boolean valid;
-        do {  
+        boolean valid = true;
+        do {
+            valid = true;
             System.out.print("Enter the destination filename: ");
             filename = input.nextLine().trim();
             if (filename.isEmpty()) {
                 System.err.println("Filename cannot be empty");
                 valid = false;
             } else {
-                filename += ".m3u8";
-                valid = true;
+                for (String character : INVALID_CHARACTERS) {
+                    if (filename.contains(character)) {
+                        valid = false;
+                        System.err.println("Invalid character " + character + " found in filename");
+                        break;
+                    }
+                }
+                if (valid && !(filename.toLowerCase(Locale.ROOT).endsWith(".m3u8"))) {
+                    filename += ".m3u8";
+                }
             }
         } while (!valid);
+
+        System.out.println(filename);
 
         // Set output location
         System.out.println("Choose the destination folder");
@@ -134,7 +147,7 @@ public class Main {
                             Path libraryFolder = chooser.getSelectedFile().toPath();
                             library.add(libraryFolder);
                         } else {
-                            return null;
+                            addAnother = false;
                         }
                     } else if (selection == 2) {
                         addAnother = false;
