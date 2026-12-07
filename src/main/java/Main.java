@@ -79,9 +79,20 @@ public class Main {
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
-        // Define filename
-        System.out.print("Enter the destination filename: ");
-        String filename = input.nextLine() + ".m3u8";
+        // Set filename
+        String filename;
+        boolean valid;
+        do {  
+            System.out.print("Enter the destination filename: ");
+            filename = input.nextLine().trim();
+            if (filename.isEmpty()) {
+                System.err.println("Filename cannot be empty");
+                valid = false;
+            } else {
+                filename += ".m3u8";
+                valid = true;
+            }
+        } while (!valid);
 
         // Set output location
         System.out.println("Choose the destination folder");
@@ -115,7 +126,7 @@ public class Main {
             } else {
                 System.out.println("Add another folder (1) or continue to scanning (2)?");
                 try {  
-                    int selection = Integer.parseInt(input.nextLine());
+                    int selection = Integer.parseInt(input.nextLine().trim());
                     if (selection == 1) {
                         addAnother = true;
                         int folderSelection = chooser.showOpenDialog(null);
@@ -142,14 +153,14 @@ public class Main {
 
     private static Map<String, Criterion> setCriteria(Scanner input) {
         Map<String, Criterion> criteria = new HashMap<>();
-        boolean addAnother;
         FieldKey[] attributes = FieldKey.values();
+        boolean addAnother;
         do {
             if (criteria.isEmpty()) {
                 addAnother = true;
 
-                boolean valid;
                 String type;
+                boolean valid;
                 do {
                     System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
                     String tempType = input.nextLine().trim();
@@ -193,9 +204,8 @@ public class Main {
 
                 List<String> values = new ArrayList<>();
                 do {
-                    String newValue;
                     System.out.println("Enter the " + type + " to filter (one at a time): ");
-                    newValue = input.nextLine().trim();
+                    String newValue = input.nextLine().trim();
                     if (newValue.isEmpty()) {
                         System.err.println("Value cannot be empty.");
                         valid = false;
@@ -213,12 +223,12 @@ public class Main {
             } else {
                 System.out.println("Add another criterion (1) or proceed to filtering (2)?");
                 try {
-                    int selection = Integer.parseInt(input.nextLine());
+                    int selection = Integer.parseInt(input.nextLine().trim());
                     if (selection == 1) {
                         addAnother = true;
 
-                        boolean valid;
                         String type;
+                        boolean valid;
                         do {
                             System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
                             String tempType = input.nextLine().trim();
