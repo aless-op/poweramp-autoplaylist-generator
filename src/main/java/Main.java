@@ -365,7 +365,7 @@ public class Main {
                                     }
                                 }
                             }
-                            track = new Track(file.toPath(), tags, Files.getLastModifiedTime(file.toPath()).toMillis());
+                            track = new Track(file.toPath(), tags, f.getAudioHeader().getTrackLength(), Files.getLastModifiedTime(file.toPath()).toMillis());
                             tracks.add(track);
                         } catch (CannotReadException e) {
                             System.err.println(file + " couldn't be read");
@@ -434,7 +434,7 @@ public class Main {
             case "Track #" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
             case "Filename" -> tracks.sort(Comparator.comparing(track -> track.path().getFileName().toString(), String.CASE_INSENSITIVE_ORDER));
             case "Year" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.YEAR), Comparator.nullsLast(Comparator.naturalOrder())));
-            //case "Duration" -> 
+            case "Duration" -> tracks.sort(Comparator.comparingInt((Track track) -> track.duration()).reversed());
             case "Artist" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER));
             case "Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER)
                                                             .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
