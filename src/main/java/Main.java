@@ -37,7 +37,8 @@ public class Main {
 
     private static final Set<FieldKey> SORTING_FIELDS = Set.of(FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM,
             FieldKey.ALBUM_ARTIST, FieldKey.YEAR, FieldKey.TRACK, FieldKey.DISC_NO);
-    private static final List<String> SORTING_PRESETS = List.of("Unsorted", "Track #", "Filename", "Year", "Duration", "Artist",
+    private static final List<String> SORTING_PRESETS = List.of("Unsorted", "Track #", "Filename", "Year", "Duration",
+            "Artist",
             "Album/Track #", "Artist/Album/Track #", "Date modified", "Shuffle (random sort)", "Title", "Path",
             "Album", "Artist/Album");
 
@@ -365,7 +366,8 @@ public class Main {
                                     }
                                 }
                             }
-                            track = new Track(file.toPath(), tags, f.getAudioHeader().getTrackLength(), Files.getLastModifiedTime(file.toPath()).toMillis());
+                            track = new Track(file.toPath(), tags, f.getAudioHeader().getTrackLength(),
+                                    Files.getLastModifiedTime(file.toPath()).toMillis());
                             tracks.add(track);
                         } catch (CannotReadException e) {
                             System.err.println(file + " couldn't be read");
@@ -430,26 +432,49 @@ public class Main {
 
     private static void sortTracks(List<Track> tracks, String sortPreset) {
         switch (sortPreset) {
-            case "Unsorted" -> {}
-            case "Track #" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
-            case "Filename" -> tracks.sort(Comparator.comparing(track -> track.path().getFileName().toString(), String.CASE_INSENSITIVE_ORDER));
-            case "Year" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.YEAR), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Unsorted" -> {
+            }
+            case "Track #" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.TRACK),
+                    Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Filename" -> tracks.sort(Comparator.comparing(track -> track.path().getFileName().toString(),
+                    String.CASE_INSENSITIVE_ORDER));
+            case "Year" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.YEAR),
+                    Comparator.nullsLast(Comparator.naturalOrder())));
             case "Duration" -> tracks.sort(Comparator.comparingInt((Track track) -> track.duration()).reversed());
-            case "Artist" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER));
-            case "Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER)
-                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
-                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
-            case "Artist/Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER)
-                                                            .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER)
-                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
-                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Artist" ->
+                tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"),
+                        String.CASE_INSENSITIVE_ORDER));
+            case "Album/Track #" -> tracks.sort(Comparator
+                    .comparing((Track track) -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),
+                            String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO),
+                            Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK),
+                            Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Artist/Album/Track #" -> tracks.sort(Comparator
+                    .comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"),
+                            String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),
+                            String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO),
+                            Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK),
+                            Comparator.nullsLast(Comparator.naturalOrder())));
             case "Date modified" -> tracks.sort(Comparator.comparingLong(track -> track.dateModified()));
             case "Shuffle (random sort)" -> Collections.shuffle(tracks);
-            case "Title" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.TITLE, track.path().getFileName().toString()), String.CASE_INSENSITIVE_ORDER));
-            case "Path" -> tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
-            case "Album" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER));
-            case "Artist/Album" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER)
-                                                            .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER));
+            case "Title" -> tracks.sort(Comparator.comparing(
+                    track -> sortTextHelper(track, FieldKey.TITLE, track.path().getFileName().toString()),
+                    String.CASE_INSENSITIVE_ORDER));
+            case "Path" ->
+                tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
+            case "Album" ->
+                tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),
+                        String.CASE_INSENSITIVE_ORDER));
+            case "Artist/Album" -> tracks.sort(Comparator
+                    .comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"),
+                            String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),
+                            String.CASE_INSENSITIVE_ORDER));
             default -> throw new IllegalArgumentException("Unknown preset " + sortPreset);
         }
     }
