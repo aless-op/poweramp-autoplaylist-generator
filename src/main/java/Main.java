@@ -32,6 +32,8 @@ import org.jaudiotagger.tag.KeyNotFoundException;
 
 public class Main {
 
+    private static final List<String> INVALID_CHARACTERS = List.of("\\", "/", ":", "*", "?", "\"", "<", ">", "|");
+
     private static final List<String> VALID_MATCHING_METHODS = List.of("contains", "exact match", "begins with",
             "ends with");
 
@@ -79,9 +81,31 @@ public class Main {
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
-        // Define filename
-        System.out.print("Enter the destination filename: ");
-        String filename = input.nextLine() + ".m3u8";
+        // Set filename
+        String filename;
+        boolean valid = true;
+        do {
+            valid = true;
+            System.out.print("Enter the destination filename: ");
+            filename = input.nextLine().trim();
+            if (filename.isEmpty()) {
+                System.err.println("Filename cannot be empty");
+                valid = false;
+            } else {
+                for (String character : INVALID_CHARACTERS) {
+                    if (filename.contains(character)) {
+                        valid = false;
+                        System.err.println("Invalid character " + character + " found in filename");
+                        break;
+                    }
+                }
+                if (valid && !(filename.toLowerCase(Locale.ROOT).endsWith(".m3u8"))) {
+                    filename += ".m3u8";
+                }
+            }
+        } while (!valid);
+
+        System.out.println(filename);
 
         // Set output location
         System.out.println("Choose the destination folder");
@@ -114,21 +138,25 @@ public class Main {
                 }
             } else {
                 System.out.println("Add another folder (1) or continue to scanning (2)?");
-                int selection = input.nextInt();
-                input.nextLine();
-                if (selection == 1) {
-                    addAnother = true;
-                    int folderSelection = chooser.showOpenDialog(null);
-                    if (folderSelection == JFileChooser.APPROVE_OPTION) {
-                        Path libraryFolder = chooser.getSelectedFile().toPath();
-                        library.add(libraryFolder);
+                try {  
+                    int selection = Integer.parseInt(input.nextLine().trim());
+                    if (selection == 1) {
+                        addAnother = true;
+                        int folderSelection = chooser.showOpenDialog(null);
+                        if (folderSelection == JFileChooser.APPROVE_OPTION) {
+                            Path libraryFolder = chooser.getSelectedFile().toPath();
+                            library.add(libraryFolder);
+                        } else {
+                            addAnother = true;
+                        }
+                    } else if (selection == 2) {
+                        addAnother = false;
                     } else {
-                        return null;
+                        System.err.println("Invalid selection");
+                        addAnother = true;
                     }
-                } else if (selection == 2) {
-                    addAnother = false;
-                } else {
-                    System.err.println("Invalid selection");
+                } catch (NumberFormatException e) {
+                    System.err.println("Invalid selection (" + e.getMessage() + ")");
                     addAnother = true;
                 }
             }
@@ -138,14 +166,14 @@ public class Main {
 
     private static Map<String, Criterion> setCriteria(Scanner input) {
         Map<String, Criterion> criteria = new HashMap<>();
-        boolean addAnother;
         FieldKey[] attributes = FieldKey.values();
+        boolean addAnother;
         do {
             if (criteria.isEmpty()) {
                 addAnother = true;
 
-                boolean valid;
                 String type;
+                boolean valid;
                 do {
                     System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
                     String tempType = input.nextLine().trim();
@@ -189,9 +217,8 @@ public class Main {
 
                 List<String> values = new ArrayList<>();
                 do {
-                    String newValue;
                     System.out.println("Enter the " + type + " to filter (one at a time): ");
-                    newValue = input.nextLine().trim();
+                    String newValue = input.nextLine().trim();
                     if (newValue.isEmpty()) {
                         System.err.println("Value cannot be empty.");
                         valid = false;
@@ -208,91 +235,94 @@ public class Main {
 
             } else {
                 System.out.println("Add another criterion (1) or proceed to filtering (2)?");
-                int selection = input.nextInt();
-                input.nextLine();
-                if (selection == 1) {
-                    addAnother = true;
+                try {
+                    int selection = Integer.parseInt(input.nextLine().trim());
+                    if (selection == 1) {
+                        addAnother = true;
 
-                    boolean valid;
-                    String type;
-                    do {
-                        System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
-                        String tempType = input.nextLine().trim();
-                        if (tempType.equals("PATH")) {
-                            type = tempType;
-                            valid = true;
-                        } else {
-                            try {
-                                type = FieldKey.valueOf(tempType).name();
+                        String type;
+                        boolean valid;
+                        do {
+                            System.out.println("Enter \"PATH\" or a Jaudiotagger-compatible attribute:");
+                            String tempType = input.nextLine().trim();
+                            if (tempType.equals("PATH")) {
+                                type = tempType;
                                 valid = true;
-                            } catch (IllegalArgumentException e) {
-                                type = null;
-                                System.err.println(
-                                        "Please enter a valid attribute. Supported values are the following (Exact match):");
-                                System.out.println("PATH, " + Arrays.toString(attributes));
-                                valid = false;
-                            }
-
-                        }
-                    } while (!valid);
-
-                    String matchingMethod;
-                    List<String> values;
-                    if (criteria.keySet().contains(type)) {
-                        matchingMethod = criteria.get(type).matchingMethod();
-                        System.out
-                                .println("Type already saved, using previous matching method (" + matchingMethod + ")");
-                        values = criteria.get(type).values();
-                    } else {
-                        if (type.equals("PATH")) {
-                            matchingMethod = "begins with";
-                        } else {
-                            do {
-                                System.out.println("Enter the matching method:");
-                                String method = input.nextLine().trim();
-                                if (VALID_MATCHING_METHODS.contains(method)) {
-                                    matchingMethod = method;
+                            } else {
+                                try {
+                                    type = FieldKey.valueOf(tempType).name();
                                     valid = true;
-                                } else {
-                                    matchingMethod = null;
+                                } catch (IllegalArgumentException e) {
+                                    type = null;
                                     System.err.println(
-                                            "Please enter a valid matching method. Supported values are the following (Exact match):");
-                                    System.out.println(VALID_MATCHING_METHODS);
+                                            "Please enter a valid attribute. Supported values are the following (Exact match):");
+                                    System.out.println("PATH, " + Arrays.toString(attributes));
                                     valid = false;
                                 }
-                            } while (!valid);
-                        }
-                        values = new ArrayList<>();
-                    }
 
-                    do {
-                        String newValue;
-                        System.out.println("Enter the " + type + " to filter (one at a time): ");
-                        if (!values.isEmpty()) {
-                            System.out.println("Press Enter to finish");
-                        }
-                        newValue = input.nextLine().trim();
-                        if (newValue.isEmpty() && values.isEmpty()) {
-                            System.err.println("Value cannot be empty.");
-                            valid = false;
-                        } else if (newValue.isEmpty()) {
-                            valid = true;
-                        } else if (values.contains(newValue)) {
-                            System.err.println("Value is already saved");
-                            valid = false;
+                            }
+                        } while (!valid);
+
+                        String matchingMethod;
+                        List<String> values;
+                        if (criteria.keySet().contains(type)) {
+                            matchingMethod = criteria.get(type).matchingMethod();
+                            System.out
+                                    .println("Type already saved, using previous matching method (" + matchingMethod + ")");
+                            values = criteria.get(type).values();
                         } else {
-                            values.add(newValue);
-                            valid = true;
+                            if (type.equals("PATH")) {
+                                matchingMethod = "begins with";
+                            } else {
+                                do {
+                                    System.out.println("Enter the matching method:");
+                                    String method = input.nextLine().trim();
+                                    if (VALID_MATCHING_METHODS.contains(method)) {
+                                        matchingMethod = method;
+                                        valid = true;
+                                    } else {
+                                        matchingMethod = null;
+                                        System.err.println(
+                                                "Please enter a valid matching method. Supported values are the following (Exact match):");
+                                        System.out.println(VALID_MATCHING_METHODS);
+                                        valid = false;
+                                    }
+                                } while (!valid);
+                            }
+                            values = new ArrayList<>();
                         }
-                    } while (!valid);
 
-                    criteria.put(type, new Criterion(matchingMethod, values));
-                } else if (selection == 2) {
-                    addAnother = false;
-                } else {
-                    System.err.println("Invalid selection");
+                        do {
+                            String newValue;
+                            System.out.println("Enter the " + type + " to filter (one at a time): ");
+                            if (!values.isEmpty()) {
+                                System.out.println("Press Enter to finish");
+                            }
+                            newValue = input.nextLine().trim();
+                            if (newValue.isEmpty() && values.isEmpty()) {
+                                System.err.println("Value cannot be empty.");
+                                valid = false;
+                            } else if (newValue.isEmpty()) {
+                                valid = true;
+                            } else if (values.contains(newValue)) {
+                                System.err.println("Value is already saved");
+                                valid = false;
+                            } else {
+                                values.add(newValue);
+                                valid = true;
+                            }
+                        } while (!valid);
+
+                        criteria.put(type, new Criterion(matchingMethod, values));
+                    } else if (selection == 2) {
+                        addAnother = false;
+                    } else {
+                        System.err.println("Invalid selection");
+                        addAnother = true;
+                    }
+                } catch (NumberFormatException e) {
+                    System.err.println("Invalid selection (" + e.getMessage() + ")");
                     addAnother = true;
-
                 }
             }
         } while (addAnother);
