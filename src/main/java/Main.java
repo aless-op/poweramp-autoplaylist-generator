@@ -365,7 +365,7 @@ public class Main {
                                     }
                                 }
                             }
-                            track = new Track(file.toPath(), tags);
+                            track = new Track(file.toPath(), tags, Files.getLastModifiedTime(file.toPath()).toMillis());
                             tracks.add(track);
                         } catch (CannotReadException e) {
                             System.err.println(file + " couldn't be read");
@@ -443,7 +443,7 @@ public class Main {
                                                             .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER)
                                                             .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
                                                             .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
-            //case "Date modified" -> 
+            case "Date modified" -> tracks.sort(Comparator.comparingLong(track -> track.dateModified()));
             case "Shuffle (random sort)" -> Collections.shuffle(tracks);
             case "Title" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.TITLE, track.path().getFileName().toString()), String.CASE_INSENSITIVE_ORDER));
             case "Path" -> tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
