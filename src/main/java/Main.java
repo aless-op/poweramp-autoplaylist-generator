@@ -431,20 +431,42 @@ public class Main {
     private static void sortTracks(List<Track> tracks, String sortPreset) {
         switch (sortPreset) {
             case "Unsorted" -> {}
-            //case "Track #" ->
+            case "Track #" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
             case "Filename" -> tracks.sort(Comparator.comparing(track -> track.path().getFileName().toString(), String.CASE_INSENSITIVE_ORDER));
-            /*case "Year" -> 
-            case "Duration" -> */
-            case "Artist" -> tracks.sort(Comparator.comparing(track -> track.tags().getOrDefault(FieldKey.ARTIST.name(), "Unknown Artist"), String.CASE_INSENSITIVE_ORDER));
-            /*case "Album/Track #" -> 
-            case "Artist/Album/Track #" -> 
-            case "Date modified" -> */
+            case "Year" -> tracks.sort(Comparator.comparing(track -> sortNumberHelper(track, FieldKey.YEAR), Comparator.nullsLast(Comparator.naturalOrder())));
+            //case "Duration" -> 
+            case "Artist" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER));
+            case "Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
+            case "Artist/Album/Track #" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.DISC_NO), Comparator.nullsLast(Comparator.naturalOrder()))
+                                                            .thenComparing(track -> sortNumberHelper(track, FieldKey.TRACK), Comparator.nullsLast(Comparator.naturalOrder())));
+            //case "Date modified" -> 
             case "Shuffle (random sort)" -> Collections.shuffle(tracks);
-            //case "Title" -> 
+            case "Title" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.TITLE, track.path().getFileName().toString()), String.CASE_INSENSITIVE_ORDER));
             case "Path" -> tracks.sort(Comparator.comparing(track -> track.path().toString(), String.CASE_INSENSITIVE_ORDER));
-            /*case "Album" -> 
-            case "Artist/Album" -> */
+            case "Album" -> tracks.sort(Comparator.comparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"), String.CASE_INSENSITIVE_ORDER));
+            case "Artist/Album" -> tracks.sort(Comparator.comparing((Track track) -> sortTextHelper(track, FieldKey.ARTIST, "Unknown Artist"), String.CASE_INSENSITIVE_ORDER)
+                                                            .thenComparing(track -> sortTextHelper(track, FieldKey.ALBUM, "Unknown Album"),String.CASE_INSENSITIVE_ORDER));
             default -> throw new IllegalArgumentException("Unknown preset " + sortPreset);
+        }
+    }
+
+    private static String sortTextHelper(Track track, FieldKey key, String fallback) {
+        return track.tags().getOrDefault(key.name(), fallback);
+    }
+
+    private static Integer sortNumberHelper(Track track, FieldKey key) {
+        String number = track.tags().get(key.name());
+        if (number == null) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(number.split("/")[0].split("-")[0].trim());
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
