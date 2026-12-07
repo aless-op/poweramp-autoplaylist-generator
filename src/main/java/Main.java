@@ -147,7 +147,7 @@ public class Main {
                             Path libraryFolder = chooser.getSelectedFile().toPath();
                             library.add(libraryFolder);
                         } else {
-                            addAnother = false;
+                            addAnother = true;
                         }
                     } else if (selection == 2) {
                         addAnother = false;
