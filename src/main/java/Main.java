@@ -123,6 +123,7 @@ public class Main {
     }
 
     private static List<Path> setLibraryFolders(Scanner input, JFileChooser chooser) {
+        // Set list of folders to search tracks from
         List<Path> library = new ArrayList<>();
         boolean addAnother;
         do {
@@ -138,7 +139,7 @@ public class Main {
                 }
             } else {
                 System.out.println("Add another folder (1) or continue to scanning (2)?");
-                try {  
+                try {
                     int selection = Integer.parseInt(input.nextLine().trim());
                     if (selection == 1) {
                         addAnother = true;
@@ -165,6 +166,7 @@ public class Main {
     }
 
     private static Map<String, Criterion> setCriteria(Scanner input) {
+        // Set the playlist filters
         Map<String, Criterion> criteria = new HashMap<>();
         FieldKey[] attributes = FieldKey.values();
         boolean addAnother;
@@ -172,6 +174,7 @@ public class Main {
             if (criteria.isEmpty()) {
                 addAnother = true;
 
+                // Ask type to filter
                 String type;
                 boolean valid;
                 do {
@@ -195,6 +198,7 @@ public class Main {
                     }
                 } while (!valid);
 
+                // Ask matching method
                 String matchingMethod;
                 if (type.equals("PATH")) {
                     matchingMethod = "begins with";
@@ -215,6 +219,7 @@ public class Main {
                     } while (!valid);
                 }
 
+                // Set values of the selected type to filter
                 List<String> values = new ArrayList<>();
                 do {
                     System.out.println("Enter the " + type + " to filter (one at a time): ");
@@ -233,6 +238,7 @@ public class Main {
 
                 criteria.put(type, new Criterion(matchingMethod, values));
 
+                // Repeat
             } else {
                 System.out.println("Add another criterion (1) or proceed to filtering (2)?");
                 try {
@@ -268,7 +274,8 @@ public class Main {
                         if (criteria.keySet().contains(type)) {
                             matchingMethod = criteria.get(type).matchingMethod();
                             System.out
-                                    .println("Type already saved, using previous matching method (" + matchingMethod + ")");
+                                    .println("Type already saved, using previous matching method (" + matchingMethod
+                                            + ")");
                             values = criteria.get(type).values();
                         } else {
                             if (type.equals("PATH")) {
@@ -330,6 +337,7 @@ public class Main {
     }
 
     private static String setSortPreset(Scanner input) {
+        // Set the sorting preset for the playlist
         String preset = null;
         boolean valid;
         do {
@@ -423,6 +431,8 @@ public class Main {
     }
 
     private static List<Track> filterTracks(List<Track> tracks, Map<String, Criterion> criteria) {
+        // Remove tracks from the list that don't meet the criteria using the set
+        // matching method
         List<Track> filteredTracks = new ArrayList<>(tracks);
         for (Map.Entry<String, Criterion> entry : criteria.entrySet()) {
             String type = entry.getKey();
@@ -461,6 +471,7 @@ public class Main {
     }
 
     private static void sortTracks(List<Track> tracks, String sortPreset) {
+        // Sort list of tracks based on set sorting preset
         switch (sortPreset) {
             case "Unsorted" -> {
             }
