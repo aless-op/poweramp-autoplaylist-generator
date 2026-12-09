@@ -71,13 +71,9 @@ public class Main {
 
         input.close();
 
-        List<Track> tracks = scanLibrary(library, criteria);
+        PlaylistDefinition playlist = new PlaylistDefinition(destinationPath, library, criteria, sortingPreset);
 
-        List<Track> filteredTracks = filterTracks(tracks, criteria);
-
-        sortTracks(filteredTracks, sortingPreset);
-
-        writePlaylist(destinationPath, filteredTracks);
+        generatePlaylist(playlist);
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
@@ -360,6 +356,17 @@ public class Main {
             }
         } while (!valid);
         return preset;
+    }
+
+    private static void generatePlaylist(PlaylistDefinition playlist) {
+        // Creates the playlist from the definition record passed
+        List<Track> tracks = scanLibrary(playlist.library(), playlist.criteria());
+
+        List<Track> filteredTracks = filterTracks(tracks, playlist.criteria());
+
+        sortTracks(filteredTracks, playlist.sortPreset());
+
+        writePlaylist(playlist.destination(), filteredTracks);
     }
 
     private static List<Track> scanLibrary(List<Path> library, Map<String, Criterion> criteria) {
