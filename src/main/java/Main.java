@@ -30,6 +30,9 @@ import org.jaudiotagger.tag.Tag;
 import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.KeyNotFoundException;
 
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
+
 public class Main {
 
     private static final List<String> INVALID_CHARACTERS = List.of("\\", "/", ":", "*", "?", "\"", "<", ">", "|");
@@ -48,6 +51,8 @@ public class Main {
 
         Scanner input = new Scanner(System.in);
         JFileChooser chooser = new JFileChooser();
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
 
         Path destinationPath = setDestination(input, chooser);
         if (destinationPath == null) {
@@ -72,6 +77,10 @@ public class Main {
         input.close();
 
         PlaylistDefinition playlist = new PlaylistDefinition(destinationPath, library, criteria, sortingPreset);
+
+        List<PlaylistDefinition> playlists = new ArrayList<>();
+        playlists.add(playlist);
+        writeJSON(playlists, writer);
 
         generatePlaylist(playlist);
     }
@@ -358,6 +367,10 @@ public class Main {
         return preset;
     }
 
+    private static void writeJSON(List<PlaylistDefinition> playlists, ObjectWriter writer) {
+        writer.writeValue(Path.of("playlists.json").toFile(), playlists);
+    }
+
     private static void generatePlaylist(PlaylistDefinition playlist) {
         // Creates the playlist from the definition record passed
         List<Track> tracks = scanLibrary(playlist.library(), playlist.criteria());
@@ -556,4 +569,6 @@ public class Main {
             e.printStackTrace();
         }
     }
+
+
 }

@@ -29,3 +29,6 @@ replay_pid*
 
 # testing material
 test-tracks/
+
+# playlist definitions save
+playlists.json
