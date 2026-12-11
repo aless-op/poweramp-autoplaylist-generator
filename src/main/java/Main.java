@@ -54,8 +54,8 @@ public class Main {
         JFileChooser chooser = new JFileChooser();
         ObjectMapper mapper = new ObjectMapper();
         ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
-        List<PlaylistDefinition> playlists = readJSON(Path.of("playlists.json").toFile(), mapper);
 
+        List<PlaylistDefinition> playlists = readJSON(Path.of("playlists.json").toFile(), mapper);
         if (playlists != null) {
             for (PlaylistDefinition playlist : playlists) {
                 generatePlaylist(playlist);
@@ -93,6 +93,10 @@ public class Main {
         }
 
         writeJSON(playlists, writer);
+    }
+
+    private static List<PlaylistDefinition> readJSON(File playlistsJSON, ObjectMapper mapper) {
+        return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {});
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
@@ -579,9 +583,4 @@ public class Main {
     private static void writeJSON(List<PlaylistDefinition> playlists, ObjectWriter writer) {
         writer.writeValue(Path.of("playlists.json").toFile(), playlists);
     }
-
-    private static List<PlaylistDefinition> readJSON(File playlistsJSON, ObjectMapper mapper) {
-        return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {});
-    }
-
 }
