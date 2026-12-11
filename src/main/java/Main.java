@@ -30,6 +30,7 @@ import org.jaudiotagger.tag.Tag;
 import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.KeyNotFoundException;
 
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.ObjectWriter;
 
@@ -53,6 +54,13 @@ public class Main {
         JFileChooser chooser = new JFileChooser();
         ObjectMapper mapper = new ObjectMapper();
         ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
+        List<PlaylistDefinition> playlists = readJSON(Path.of("playlists.json").toFile(), mapper);
+
+        if (playlists != null) {
+            for (PlaylistDefinition playlist : playlists) {
+                generatePlaylist(playlist);
+            }
+        }
 
         Path destinationPath = setDestination(input, chooser);
         if (destinationPath == null) {
@@ -76,13 +84,15 @@ public class Main {
 
         input.close();
 
-        PlaylistDefinition playlist = new PlaylistDefinition(destinationPath, library, criteria, sortingPreset);
+        PlaylistDefinition newPlaylist = new PlaylistDefinition(destinationPath, library, criteria, sortingPreset);
 
-        List<PlaylistDefinition> playlists = new ArrayList<>();
-        playlists.add(playlist);
+        playlists.add(newPlaylist);
+
+        for (PlaylistDefinition playlist : playlists) {
+            generatePlaylist(playlist);
+        }
+
         writeJSON(playlists, writer);
-
-        generatePlaylist(playlist);
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
@@ -367,10 +377,6 @@ public class Main {
         return preset;
     }
 
-    private static void writeJSON(List<PlaylistDefinition> playlists, ObjectWriter writer) {
-        writer.writeValue(Path.of("playlists.json").toFile(), playlists);
-    }
-
     private static void generatePlaylist(PlaylistDefinition playlist) {
         // Creates the playlist from the definition record passed
         List<Track> tracks = scanLibrary(playlist.library(), playlist.criteria());
@@ -570,5 +576,12 @@ public class Main {
         }
     }
 
+    private static void writeJSON(List<PlaylistDefinition> playlists, ObjectWriter writer) {
+        writer.writeValue(Path.of("playlists.json").toFile(), playlists);
+    }
+
+    private static List<PlaylistDefinition> readJSON(File playlistsJSON, ObjectMapper mapper) {
+        return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {});
+    }
 
 }
