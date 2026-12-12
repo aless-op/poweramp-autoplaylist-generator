@@ -96,7 +96,11 @@ public class Main {
     }
 
     private static List<PlaylistDefinition> readJSON(File playlistsJSON, ObjectMapper mapper) {
-        return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {});
+        if (playlistsJSON.exists()) {
+            return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {});
+        } else {
+            return new ArrayList<>();
+        }
     }
 
     private static Path setDestination(Scanner input, JFileChooser chooser) {
