@@ -56,7 +56,7 @@ public class Main {
         ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
 
         List<PlaylistDefinition> playlists = readJSON(Path.of("playlists.json").toFile(), mapper);
-        if (playlists != null) {
+        if (playlists != null && !playlists.isEmpty()) {
             for (PlaylistDefinition playlist : playlists) {
                 generatePlaylist(playlist);
             }
