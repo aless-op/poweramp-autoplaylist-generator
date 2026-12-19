@@ -2,4 +2,4 @@
 
 A Java project for generating Poweramp playlists (.m3u8) from tags and folder paths.
 
-Early work in progress.
+Terminal prototype is feature-complete and working. Android port now in progress.
