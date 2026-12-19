@@ -30,11 +30,14 @@ import org.jaudiotagger.tag.Tag;
 import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.KeyNotFoundException;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.ObjectWriter;
 
 public class Main {
+
+    private static final Path PLAYLISTS_JSON_PATH = Path.of("playlists.json");
 
     private static final List<String> INVALID_CHARACTERS = List.of("\\", "/", ":", "*", "?", "\"", "<", ">", "|");
 
@@ -55,49 +58,90 @@ public class Main {
         ObjectMapper mapper = new ObjectMapper();
         ObjectWriter writer = mapper.writerWithDefaultPrettyPrinter();
 
-        List<PlaylistDefinition> playlists = readJSON(Path.of("playlists.json").toFile(), mapper);
-        if (playlists != null && !playlists.isEmpty()) {
+        List<PlaylistDefinition> playlists;
+        try {
+            playlists = readJSON(PLAYLISTS_JSON_PATH.toFile(), mapper);
+        } catch (JacksonException e) {
+            System.err.println("Error with playlists definition file " + PLAYLISTS_JSON_PATH.toFile().getName() + " ("
+                    + e.getMessage() + ")");
+            input.close();
+            return;
+        }
+
+        int operation;
+        if (playlists.isEmpty()) {
+            operation = 1;
+        } else {
+            operation = setOperation(input);
+        }
+
+        if (operation == 1) {
+            Path destinationPath = setDestination(input, chooser);
+            if (destinationPath == null) {
+                input.close();
+                return;
+            }
+
+            List<Path> library = setLibraryFolders(input, chooser);
+            if (library == null) {
+                input.close();
+                return;
+            }
+
+            Map<String, Criterion> criteria = setCriteria(input);
+            if (criteria == null) {
+                input.close();
+                return;
+            }
+
+            String sortingPreset = setSortPreset(input);
+
+            input.close();
+
+            PlaylistDefinition newPlaylist = new PlaylistDefinition(destinationPath, library, criteria, sortingPreset);
+
+            playlists.removeIf(playlist -> playlist.destination().equals(newPlaylist.destination()));
+
+            playlists.add(newPlaylist);
+            generatePlaylist(newPlaylist);
+
+            writeJSON(playlists, writer);
+        } else if (operation == 2) {
             for (PlaylistDefinition playlist : playlists) {
                 generatePlaylist(playlist);
             }
-        }
-
-        Path destinationPath = setDestination(input, chooser);
-        if (destinationPath == null) {
             input.close();
-            return;
         }
+    }
 
-        List<Path> library = setLibraryFolders(input, chooser);
-        if (library == null) {
-            input.close();
-            return;
-        }
-
-        Map<String, Criterion> criteria = setCriteria(input);
-        if (criteria == null) {
-            input.close();
-            return;
-        }
-
-        String sortingPreset = setSortPreset(input);
-
-        input.close();
-
-        PlaylistDefinition newPlaylist = new PlaylistDefinition(destinationPath, library, criteria, sortingPreset);
-
-        playlists.add(newPlaylist);
-
-        for (PlaylistDefinition playlist : playlists) {
-            generatePlaylist(playlist);
-        }
-
-        writeJSON(playlists, writer);
+    private static int setOperation(Scanner input) {
+        // Ask wether to add a new playlist or regenerate existing ones
+        int operation = 0;
+        boolean valid = false;
+        do {
+            System.out.println("Create playlist (1) or regenerate existing playlists (2)?");
+            try {
+                int selection = Integer.parseInt(input.nextLine().trim());
+                if (selection == 1 || selection == 2) {
+                    valid = true;
+                    operation = selection;
+                } else {
+                    System.err.println("Invalid selection");
+                    valid = false;
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid selection (" + e.getMessage() + ")");
+                valid = false;
+            }
+        } while (!valid);
+        return operation;
     }
 
     private static List<PlaylistDefinition> readJSON(File playlistsJSON, ObjectMapper mapper) {
+        // Get list of existing saved playlists
         if (playlistsJSON.exists()) {
-            return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {});
+            return mapper.readValue(playlistsJSON, new TypeReference<List<PlaylistDefinition>>() {
+            });
         } else {
             return new ArrayList<>();
         }
@@ -387,6 +431,12 @@ public class Main {
 
     private static void generatePlaylist(PlaylistDefinition playlist) {
         // Creates the playlist from the definition record passed
+        for (Path libraryPath : playlist.library()) {
+            if (!Files.isDirectory(libraryPath)) {
+                System.err.println("Skipping " + playlist.destination() + ": missing library folder " + libraryPath);
+                return;
+            }
+        }
         List<Track> tracks = scanLibrary(playlist.library(), playlist.criteria());
 
         List<Track> filteredTracks = filterTracks(tracks, playlist.criteria());
@@ -585,6 +635,8 @@ public class Main {
     }
 
     private static void writeJSON(List<PlaylistDefinition> playlists, ObjectWriter writer) {
-        writer.writeValue(Path.of("playlists.json").toFile(), playlists);
+        // Create JSON file with playlist definitions or append them if it already
+        // exists
+        writer.writeValue(PLAYLISTS_JSON_PATH.toFile(), playlists);
     }
 }
